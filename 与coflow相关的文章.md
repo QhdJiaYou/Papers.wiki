@@ -11,3 +11,5 @@
 &emsp;&emsp;以Γ 值来估算某个coflow是否可以使各个flow在各个端口利用剩余带宽，最迟的那个flow的时间是否小于deadline，也就是可以meet deadline,准入控制算法也是以此为依据来选择是否要接受某个coflow，SEBF原则就是按照Γ 值的大小对coflow排序分配带宽，每分配完一个coflow就要重新计算Γ 值,然后再排序，如此迭代下去。  
 &emsp;&emsp;分配带宽的过程使用MADD原则，因为最后一个flow完成，整个coflow才算完成，因此属于同一个coflow的个别flow以很高的带宽在较小的时间内完成并没有太大意义，所以我们以相同的时间给各个flow分配带宽，以保证deadline为前提，只要使每个flow在deadline之前完成就可以，这样我们可以得到更多的剩余带宽分配给更多的coflow，增加meet deadline的coflow个数，所以准入控制接纳的coflow都按照deadline的调度时间分配响应带宽。  
 &emsp;&emsp;在这篇论文中的作者没有明确说明的问题是，虽然MADD从一定程度上就是在增加meet deadline的coflow的数量，但是SEBF+MADD的调度方式是否是最优的，能够使meet deadline的coflow个数取得最大值，还是有待验证的，属于NP-hard问题。事实上单独实现1或2目标，都是NP-hard问题。
+  
+未完待续
