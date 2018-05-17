@@ -6,10 +6,13 @@
 4. 保守工作分配（Work-conserving allocation）：也就是应该使有限的带宽资源得到充分的利用。  
 5. 保证在deadline之前完成（Guaranteed deadline）：以deadline时间分配带宽调度的coflow必须保证在deadline之前完成，在这篇文章中就是指准入控制接纳的coflow，应该保证可以在deadline之前完成；  
 &emsp;&emsp;这些目标之间是存在一些矛盾的，所以我们不得不在其中做出权衡，保证我们最想要的目标接近最优，这篇文章的两个最基本目标就是1和2，当然1和2之间也是存在着固有的矛盾，目标1需要抢占的调度方式使得CCT尽可能的小，但是抢占调度的最坏结果会导致饥饿，这篇论文解决饥饿问题是通过T-σ alternate scheduling，也就是在T时间间隔和σ时间间隔分别调度meet deadline的coflow和miss deadline的coflow，都是以MADD的方式分配带宽，当然这个交替过程的代价就是增加CCT。  
-&emsp;&emsp;为了满足目标4采用回填的方式，使空闲出来的带宽能够及时得到充分利用，什么情况下需要回填呢？某个coflow完成了，更具体的说是某个端口由于某些flow完成而空闲出带宽没有被分配，还有一种情况就是剩余的带宽不足以分配给任何coflow meet deadline，这些情况下，我们就将这部分带宽分给正在调度的coflow,让他们能更快的完成，满足目标4的同时，使得CCT有所增加。
+&emsp;&emsp;为了满足目标4采用回填的方式，使空闲出来的带宽能够及时得到充分利用，什么情况下需要回填呢？当剩余的带宽不足以分配给任何coflow meet deadline，我们就将这部分带宽分给正在调度的coflow,让他们能更快的完成，满足目标4和5的同时，使得CCT有所增加。
 ### 这篇文章的创新之处就是将SEBF与MADD有效结合进行带宽分配
 &emsp;&emsp;以Γ 值来估算某个coflow是否可以使各个flow在各个端口利用剩余带宽，判断最迟的那个flow的时间是否小于deadline，若是就可以meet deadline,准入控制算法也是以此为依据来选择是否要接受某个coflow，SEBF原则就是按照Γ 值的大小对coflow排序分配带宽，每分配完一个coflow就要重新计算Γ 值,然后再排序，如此迭代下去。  
 &emsp;&emsp;分配带宽的过程使用MADD原则，因为最后一个flow完成，整个coflow才算完成，因此属于同一个coflow的个别flow以很高的带宽在较小的时间内完成并没有太大意义，所以我们以相同的时间给各个flow分配带宽，以保证deadline为前提，只要使每个flow在deadline之前完成就可以，这样我们可以得到更多的剩余带宽分配给更多的coflow，增加meet deadline的coflow个数，所以准入控制接纳的coflow都按照deadline的调度时间分配相应带宽。  
 &emsp;&emsp;在这篇论文中的作者没有明确说明的问题是，虽然MADD从一定程度上就是在增加meet deadline的coflow的数量，但是SEBF+MADD的调度方式是否是最优的，能够使meet deadline的coflow个数取得最大值，还是有待验证的，属于NP-hard问题。事实上单独实现1或2目标，都是NP-hard问题。
   
-未完待续
+
+## 2、Chronos: Meeting Coﬂow Deadlines in Data Center Networks (ICC 2016)
+&emsp;&emsp;这篇论文的基本思想与Varys几乎相同，都有着相同的目标，像缩小CCT，增加meet deadline的coflow数量，starvation free，work conserving，但是Chronos与Varys的最大不同之处就是，处理那些不能meet deadline的coflow的方式不同。Varys需要准入控制机制，利用T-σ alternate scheduling的方式，交替时间调度meet deadline的coflow和miss deadline的coflow集合，避免starvation，在这一点上，Chronos是利用limited multiplexing的方式处理那些不能meet deadline的coflow集合，这样所有的coflow都能够同时得到调度。  
+&emsp;&emsp;具体来说，Chronos将带宽Bi分为两个部分，一部分带宽Ni是用来调度可以meet deadline的coflow集合，另一部分较小的带宽Ri是用来调度miss deadline的coflow集合，之所以用multiplexing来表示也正是因为Ri这部分带宽的分配方式是按请求带宽比例分配的，Chronos请求带宽的计算也是利用了coflow完成时间的特点，即最后一个完成的flow影响着整个coflow的完成时间，在这一点上是与Varys的MADD一致的，只不过它判断coflow是否可以meet deadline的方式与Varys有所不同，Chronos是利用size和deadline来求对应的请求带宽，然后去判断所有属于这个coflow的flow，在相应的出口和入口剩余可利用带宽是否同时满足需求，若满足则判断它可以满足meet deadline，反之就放到muliplexing集合中去，每到达或完成一个coflow都是要对所有coflow按优先级重新排序（优先级可以是SEBF或者EDF），如果这里使用SEBF来作为优先级的标准，那么Chronos与Varys在给可以meet deadline的coflow分配带宽的效果上是一样的。在一些细节处理上，两种方式基本一致，比如说deadline的设置，都是用空闲带宽的最小传输时间Γ emp×(1+U(x)),其中U(x)代表均匀分布。还有保证work conserving的方式也是一样的，都采用回填的方式，使那些不足以分配给任何coflow meet deadline的剩余带宽得到充分利用。
